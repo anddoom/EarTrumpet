@@ -71,6 +71,16 @@ $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Curren
 
 O executável será gerado em `Build\Debug\EarTrumpet.exe`.
 
+### Gerar instalador Windows (Inno Setup)
+
+Com o [Inno Setup 6](https://jrsoftware.org/isinfo.php) instalado (`winget install JRSoftware.InnoSetup`):
+
+```powershell
+.\scripts\build-installer.ps1
+```
+
+Isso compila em `Release|x86`, assina `Build\Release\EarTrumpet.exe` (se o certificado `CN=Anddoom Dev` existir), gera `Build\Installer\EarTrumpetFork-Setup.exe` (incluindo a pasta `BrowserExtension/` e a opção **"Iniciar EarTrumpet Fork junto com o Windows"** em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, sem exigir Admin) e assina também o instalador.
+
 ---
 
 ## Como instalar a extensão no navegador
