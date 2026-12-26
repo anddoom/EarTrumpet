@@ -159,6 +159,10 @@ ClientBin/
 *.dbmdl
 *.dbproj.schemaview
 *.pfx
+*.p12
+*.cer
+*.crt
+*.key
 *.publishsettings
 node_modules/
 bower_components/

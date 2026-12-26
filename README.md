@@ -113,3 +113,49 @@ O executável será gerado em `Build\Debug\EarTrumpet.exe`.
 - [Política de privacidade](./PRIVACY.md)
 - [Licença (MIT)](./LICENSE)
 - Projeto upstream: [File-New-Project/EarTrumpet](https://github.com/File-New-Project/EarTrumpet)
+
+---
+
+## Windows SmartScreen / unsigned builds
+
+Release builds from this fork are **not code-signed** with a publicly trusted
+certificate, so Windows SmartScreen may warn about an unknown publisher when
+running a downloaded `.exe`. This is expected for a personal fork.
+
+If you build from source, the locally built executable usually runs without
+warnings. If you want your own builds to be trusted on your machine, you can
+sign them with a self-signed certificate, similar to a debug keystore on
+Android:
+
+1. Create a code-signing certificate:
+
+   ```powershell
+   $cert = New-SelfSignedCertificate -Type CodeSigningCert `
+     -Subject "CN=Your Name Dev" `
+     -CertStoreLocation Cert:\CurrentUser\My `
+     -KeyExportPolicy Exportable
+   $password = ConvertTo-SecureString "YOUR_PASSWORD" -AsPlainText -Force
+   Export-PfxCertificate -Cert $cert -FilePath .\dev-signing.pfx -Password $password
+   ```
+
+2. Trust it on your machine (PowerShell as administrator):
+
+   ```powershell
+   Import-PfxCertificate -FilePath .\dev-signing.pfx `
+     -CertStoreLocation Cert:\LocalMachine\Root -Password $password
+   Import-PfxCertificate -FilePath .\dev-signing.pfx `
+     -CertStoreLocation Cert:\LocalMachine\TrustedPublisher -Password $password
+   ```
+
+3. Sign the executable after building (or run `.\scripts\sign-local.ps1`):
+
+   ```powershell
+   signtool sign /fd SHA256 /f .\dev-signing.pfx /p YOUR_PASSWORD `
+     /tr http://timestamp.digicert.com /td SHA256 EarTrumpet.exe
+   ```
+
+**Notes:**
+- A self-signed certificate only removes warnings on machines where you imported it as trusted. It does not make the build trusted for anyone else.
+- Keep your `.pfx` file and password out of the repository.
+- Never import a certificate provided by someone else just to run a program.
+- If you do not trust a downloaded build, build from source instead.
