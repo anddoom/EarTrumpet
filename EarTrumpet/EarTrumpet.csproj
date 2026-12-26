@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\GitVersionTask.5.5.1\build\GitVersionTask.props" Condition="Exists('..\packages\GitVersionTask.5.5.1\build\GitVersionTask.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -306,7 +306,10 @@
     <Compile Include="UI\ViewModels\SettingsCategoryViewModel.cs" />
     <Compile Include="Interop\Helpers\ProcessHelper.cs" />
     <Compile Include="UI\Helpers\SystemSoundsHelper.cs" />
+    <Compile Include="UI\Helpers\DragIconAdorner.cs" />
     <Compile Include="UI\Helpers\WindowAnimationLibrary.cs" />
+    <Compile Include="DataModel\Browser\BrowserTabBridgeService.cs" />
+    <Compile Include="DataModel\Browser\BrowserTabModels.cs" />
     <Compile Include="DataModel\ProcessWatcherService.cs" />
     <Compile Include="UI\Helpers\IAppIconSource.cs" />
     <Compile Include="UI\Controls\MenuItemTemplateSelector.cs" />
@@ -388,6 +391,7 @@
     <Compile Include="UI\ViewModels\AppItemViewModel.cs" />
     <Compile Include="Extensions\CollectionExtensions.cs" />
     <Compile Include="Extensions\WindowExtensions.cs" />
+    <Compile Include="UI\ViewModels\BrowserTabViewModel.cs" />
     <Compile Include="UI\ViewModels\DeviceViewModel.cs" />
     <Compile Include="UI\ViewModels\FlyoutViewModel.cs" />
     <Compile Include="UI\ViewModels\FullWindowViewModel.cs" />
@@ -396,6 +400,9 @@
     <Compile Include="UI\ViewModels\AudioSessionViewModel.cs" />
     <Compile Include="UI\Views\AppItemView.xaml.cs">
       <DependentUpon>AppItemView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="UI\Views\BrowserTabItemView.xaml.cs">
+      <DependentUpon>BrowserTabItemView.xaml</DependentUpon>
     </Compile>
     <Page Include="Addons\EarTrumpet.Actions\AddonResources.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -434,6 +441,10 @@
       <SubType>Code</SubType>
     </Compile>
     <Page Include="UI\Views\AppItemView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="UI\Views\BrowserTabItemView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

@@ -1,4 +1,5 @@
-﻿using EarTrumpet.DataModel.Audio;
+using EarTrumpet.DataModel.Audio;
+using EarTrumpet.DataModel.Browser;
 using EarTrumpet.DataModel.WindowsAudio.Internal;
 using EarTrumpet.DataModel.WindowsAudio;
 using EarTrumpet.Extensions;
@@ -35,6 +36,8 @@ namespace EarTrumpet.UI.ViewModels
         public bool IsExpanded { get; private set; }
         public int ProcessId => _session.ProcessId;
         public ObservableCollection<IAppItemViewModel> ChildApps { get; private set; }
+        public ObservableCollection<BrowserTabViewModel> BrowserTabs { get; } = new ObservableCollection<BrowserTabViewModel>();
+        public bool HasBrowserTabs => BrowserTabs.Count > 0;
 
         public bool IsMovable => !_session.IsSystemSoundsSession &&
                                   Environment.OSVersion.IsAtLeast(OSVersions.RS4);
@@ -68,11 +71,74 @@ namespace EarTrumpet.UI.ViewModels
                 _session.Children.CollectionChanged += Children_CollectionChanged;
                 ChildApps = new ObservableCollection<IAppItemViewModel>(_session.Children.Select(t => new AppItemViewModel(parent, t, true)));
             }
+
+            if (!isChild && BrowserTabBridgeService.IsSupportedBrowserExe(_session.ExeName))
+            {
+                BrowserTabBridgeService.Current.TabsChanged += OnBrowserTabsChanged;
+                BrowserTabBridgeService.Current.SinkResultReceived += OnBrowserSinkResultReceived;
+                SyncBrowserTabs();
+            }
         }
 
         ~AppItemViewModel()
         {
             _session.PropertyChanged -= Session_PropertyChanged;
+            BrowserTabBridgeService.Current.TabsChanged -= OnBrowserTabsChanged;
+            BrowserTabBridgeService.Current.SinkResultReceived -= OnBrowserSinkResultReceived;
+        }
+
+        private void OnBrowserTabsChanged(object sender, EventArgs e)
+        {
+            SyncBrowserTabs();
+        }
+
+        private void OnBrowserSinkResultReceived(object sender, BrowserSinkResultEventArgs e)
+        {
+            if (e == null) return;
+            var target = BrowserTabs.FirstOrDefault(t => t.InstanceId == e.InstanceId && t.TabId == e.TabId);
+            target?.ApplySinkResult(e);
+        }
+
+        private void SyncBrowserTabs()
+        {
+            if (IsExpanded || !BrowserTabBridgeService.IsSupportedBrowserExe(ExeName))
+            {
+                return;
+            }
+
+            var incoming = BrowserTabBridgeService.Current.GetTabsForExe(ExeName);
+            var incomingKeys = new HashSet<string>(incoming.Select(t => $"{t.InstanceId}:{t.TabId}"), StringComparer.Ordinal);
+            bool countChanged = false;
+
+            for (int i = BrowserTabs.Count - 1; i >= 0; i--)
+            {
+                var existing = BrowserTabs[i];
+                var key = $"{existing.InstanceId}:{existing.TabId}";
+                if (!incomingKeys.Contains(key))
+                {
+                    BrowserTabs.RemoveAt(i);
+                    countChanged = true;
+                }
+            }
+
+            foreach (var info in incoming)
+            {
+                var existing = BrowserTabs.FirstOrDefault(t => t.InstanceId == info.InstanceId && t.TabId == info.TabId);
+                if (existing != null)
+                {
+                    existing.UpdateFrom(info);
+                }
+                else
+                {
+                    BrowserTabs.Add(new BrowserTabViewModel(info));
+                    countChanged = true;
+                }
+            }
+
+            if (countChanged)
+            {
+                RaisePropertyChanged(nameof(HasBrowserTabs));
+            }
         }
 
         private void Session_PropertyChanged(object sender, PropertyChangedEventArgs e)

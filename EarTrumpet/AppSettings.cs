@@ -1,4 +1,4 @@
-﻿using EarTrumpet.DataModel.Storage;
+using EarTrumpet.DataModel.Storage;
 using EarTrumpet.Interop.Helpers;
 using System;
 using System.Diagnostics;
@@ -131,6 +131,20 @@ namespace EarTrumpet
         {
             get => _settings.Get("IsExpanded", false);
             set => _settings.Set("IsExpanded", value);
+        }
+
+        public int BrowserBridgePort
+        {
+            get
+            {
+                var port = _settings.Get("BrowserBridgePort", DataModel.Browser.BrowserTabBridgeService.DefaultPort);
+                if (port < DataModel.Browser.BrowserTabBridgeService.MinPort || port > DataModel.Browser.BrowserTabBridgeService.MaxPort)
+                {
+                    return DataModel.Browser.BrowserTabBridgeService.DefaultPort;
+                }
+                return port;
+            }
+            set => _settings.Set("BrowserBridgePort", value);
         }
 
         public bool UseScrollWheelInTray

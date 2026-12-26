@@ -1,4 +1,4 @@
-﻿using EarTrumpet.DataModel.Audio;
+using EarTrumpet.DataModel.Audio;
 using EarTrumpet.DataModel.WindowsAudio;
 using EarTrumpet.Extensions;
 using System;
@@ -247,6 +247,15 @@ namespace EarTrumpet.UI.ViewModels
 
         public void MakeDefaultDevice() => _deviceManager.Default = _device;
         public void IncrementVolume(int delta) => Volume += delta;
+
+        public void MoveAppToThisDevice(IAppItemViewModel app)
+        {
+            if (app != null && _parent.TryGetTarget(out var parent))
+            {
+                parent.MoveAppToDevice(app, this);
+            }
+        }
+
         public override string ToString() => AccessibleName;
     }
 }

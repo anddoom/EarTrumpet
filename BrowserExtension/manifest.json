@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "EarTrumpet Browser Bridge",
+  "version": "1.0.0",
+  "description": "Exposes individual browser tab and PWA audio controls (mute and volume) to a local EarTrumpet fork.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "offscreen",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/connected-16.png",
+    "32": "icons/connected-32.png",
+    "48": "icons/connected-48.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "EarTrumpet Bridge — Desconectado",
+    "default_icon": {
+      "16": "icons/disconnected-16.png",
+      "32": "icons/disconnected-32.png",
+      "48": "icons/disconnected-48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["audio-hook.js"],
+      "world": "MAIN",
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["bridge-relay.js"],
+      "world": "ISOLATED",
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-﻿using EarTrumpet.UI.Helpers;
+using EarTrumpet.DataModel.Browser;
+using EarTrumpet.UI.Helpers;
 using EarTrumpet.Interop.Helpers;
 using System;
 using System.Collections.ObjectModel;
@@ -62,6 +63,8 @@ namespace EarTrumpet.UI.ViewModels
 
             _mh = new MouseHook();
             _mh.MouseWheelEvent += OnMouseWheelEvent;
+
+            BrowserTabBridgeService.Current.TabsChanged += (_, __) => InvalidateWindowSize();
         }
 
         public void UpdateWindowPos(double top, double left, double height, double width)

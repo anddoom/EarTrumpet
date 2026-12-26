@@ -1,3 +1,4 @@
+using EarTrumpet.DataModel.Browser;
 using EarTrumpet.DataModel.WindowsAudio;
 using EarTrumpet.Diagnosis;
 using EarTrumpet.Extensibility;
@@ -85,7 +86,7 @@ namespace EarTrumpet
 
             _trayIcon = new ShellNotifyIcon(new TaskbarIconSource(CollectionViewModel, Settings));
             Exit += (_, __) => _trayIcon.IsVisible = false;
-            CollectionViewModel.TrayPropertyChanged += () => _trayIcon.SetTooltip(CollectionViewModel.GetTrayToolTip());
+            CollectionViewModel.TrayPropertyChanged += () => _trayIcon.SetTooltip(GetTrayToolTipWithBridgeStatus());
 
             _flyoutViewModel = new FlyoutViewModel(CollectionViewModel, () => _trayIcon.SetFocus(), Settings);
             FlyoutWindow = new FlyoutWindow(_flyoutViewModel);
@@ -98,6 +99,10 @@ namespace EarTrumpet
         {
             AddonManager.Load(shouldLoadInternalAddons: HasDevIdentity);
             Exit += (_, __) => AddonManager.Shutdown();
+
+            BrowserTabBridgeService.Current.StatusChanged += (_, __) => _trayIcon.SetTooltip(GetTrayToolTipWithBridgeStatus());
+            BrowserTabBridgeService.Current.Start(Settings.BrowserBridgePort);
+            Exit += (_, __) => BrowserTabBridgeService.Current.Stop();
 #if DEBUG
             DebugHelpers.Add();
 #endif
@@ -115,10 +120,22 @@ namespace EarTrumpet
             _trayIcon.SecondaryInvoke += (_, args) => _trayIcon.ShowContextMenu(GetTrayContextMenuItems(), args.Point);
             _trayIcon.TertiaryInvoke += (_, __) => CollectionViewModel.Default?.ToggleMute.Execute(null);
             _trayIcon.Scrolled += trayIconScrolled;
-            _trayIcon.SetTooltip(CollectionViewModel.GetTrayToolTip());
+            _trayIcon.SetTooltip(GetTrayToolTipWithBridgeStatus());
             _trayIcon.IsVisible = true;
 
             DisplayFirstRunExperience();
+        }
+
+        private string GetTrayToolTipWithBridgeStatus()
+        {
+            var baseTooltip = CollectionViewModel.GetTrayToolTip();
+            if (BrowserTabBridgeService.Current.HasError)
+            {
+                const string suffix = " [Bridge!]";
+                var maxLen = Math.Max(0, 63 - suffix.Length);
+                return baseTooltip.Substring(0, Math.Min(maxLen, baseTooltip.Length)) + suffix;
+            }
+            return baseTooltip;
         }
 
         private void trayIconScrolled(object _, int wheelDelta)

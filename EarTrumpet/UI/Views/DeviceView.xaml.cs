@@ -1,4 +1,4 @@
-﻿using EarTrumpet.UI.Helpers;
+using EarTrumpet.UI.Helpers;
 using EarTrumpet.UI.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
@@ -22,6 +22,10 @@ namespace EarTrumpet.UI.Views
         public bool IsAppListVisible { get { return (bool)GetValue(IsAppListVisibleProperty); } set { SetValue(IsAppListVisibleProperty, value); } }
         public static readonly DependencyProperty IsAppListVisibleProperty =
             DependencyProperty.Register("IsAppListVisible", typeof(bool), typeof(DeviceView), new PropertyMetadata(true));
+
+        public bool IsDragOver { get { return (bool)GetValue(IsDragOverProperty); } set { SetValue(IsDragOverProperty, value); } }
+        public static readonly DependencyProperty IsDragOverProperty =
+            DependencyProperty.Register("IsDragOver", typeof(bool), typeof(DeviceView), new PropertyMetadata(false));
 
         public DeviceView()
         {
@@ -101,6 +105,82 @@ namespace EarTrumpet.UI.Views
             if (viewModel != null)
             {
                 viewModel.OpenPopup(Device, DeviceListItem);
+            }
+        }
+
+        private static IAppItemViewModel GetDraggedApp(DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(typeof(IAppItemViewModel)))
+            {
+                return e.Data.GetData(typeof(IAppItemViewModel)) as IAppItemViewModel;
+            }
+            return null;
+        }
+
+        private static BrowserTabViewModel GetDraggedTab(DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(typeof(BrowserTabViewModel)))
+            {
+                return e.Data.GetData(typeof(BrowserTabViewModel)) as BrowserTabViewModel;
+            }
+            return null;
+        }
+
+        private bool CanDropApp(IAppItemViewModel app)
+        {
+            return app != null && app.IsMovable && Device != null && !Device.Apps.Contains(app);
+        }
+
+        private bool CanDropTab(BrowserTabViewModel tab)
+        {
+            return tab != null && Device != null && !string.IsNullOrWhiteSpace(Device.DisplayName);
+        }
+
+        private void OnDragEnterOrOver(object sender, DragEventArgs e)
+        {
+            var app = GetDraggedApp(e);
+            var tab = app == null ? GetDraggedTab(e) : null;
+
+            if (CanDropApp(app) || CanDropTab(tab))
+            {
+                e.Effects = DragDropEffects.Move;
+                IsDragOver = true;
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+                IsDragOver = false;
+            }
+            e.Handled = true;
+        }
+
+        private void OnDragLeave(object sender, DragEventArgs e)
+        {
+            var pos = e.GetPosition(GridRoot);
+            var bounds = new Rect(0, 0, GridRoot.ActualWidth, GridRoot.ActualHeight);
+            if (!bounds.Contains(pos))
+            {
+                IsDragOver = false;
+            }
+        }
+
+        private void OnDrop(object sender, DragEventArgs e)
+        {
+            IsDragOver = false;
+
+            var app = GetDraggedApp(e);
+            if (CanDropApp(app))
+            {
+                Device.MoveAppToThisDevice(app);
+                e.Handled = true;
+                return;
+            }
+
+            var tab = GetDraggedTab(e);
+            if (CanDropTab(tab))
+            {
+                tab.SetOutputDevice(Device.DisplayName);
+                e.Handled = true;
             }
         }
     }
