@@ -10,6 +10,7 @@ namespace EarTrumpet.UI.Views
     public partial class DeviceView : UserControl
     {
         public static string DeviceListItemKey = "DeviceListItem";
+        private static DeviceView s_activeDropTarget;
 
         public DeviceViewModel Device { get { return (DeviceViewModel)GetValue(DeviceProperty); } set { SetValue(DeviceProperty, value); } }
         public static readonly DependencyProperty DeviceProperty =
@@ -33,6 +34,56 @@ namespace EarTrumpet.UI.Views
 
             DeviceListItem.PreviewKeyDown += OnPreviewKeyDown;
             DeviceListItem.PreviewMouseRightButtonUp += (_, __) => OpenPopup();
+            Unloaded += (_, __) => ClearDropHighlight(this);
+            IsVisibleChanged += (_, e) =>
+            {
+                if (e.NewValue is bool visible && !visible)
+                {
+                    ClearDropHighlight(this);
+                }
+            };
+        }
+
+        internal static void ClearAllDragHighlights()
+        {
+            if (s_activeDropTarget != null)
+            {
+                s_activeDropTarget.IsDragOver = false;
+                s_activeDropTarget = null;
+            }
+        }
+
+        private static void SetActiveDropTarget(DeviceView target)
+        {
+            if (ReferenceEquals(s_activeDropTarget, target))
+            {
+                if (target != null && !target.IsDragOver)
+                {
+                    target.IsDragOver = true;
+                }
+                return;
+            }
+
+            if (s_activeDropTarget != null)
+            {
+                s_activeDropTarget.IsDragOver = false;
+            }
+
+            s_activeDropTarget = target;
+            if (s_activeDropTarget != null)
+            {
+                s_activeDropTarget.IsDragOver = true;
+            }
+        }
+
+        private static void ClearDropHighlight(DeviceView target)
+        {
+            if (target == null) return;
+            target.IsDragOver = false;
+            if (ReferenceEquals(s_activeDropTarget, target))
+            {
+                s_activeDropTarget = null;
+            }
         }
 
         public void FocusAndRemoveFocusVisual()
@@ -144,12 +195,12 @@ namespace EarTrumpet.UI.Views
             if (CanDropApp(app) || CanDropTab(tab))
             {
                 e.Effects = DragDropEffects.Move;
-                IsDragOver = true;
+                SetActiveDropTarget(this);
             }
             else
             {
                 e.Effects = DragDropEffects.None;
-                IsDragOver = false;
+                ClearDropHighlight(this);
             }
             e.Handled = true;
         }
@@ -157,16 +208,21 @@ namespace EarTrumpet.UI.Views
         private void OnDragLeave(object sender, DragEventArgs e)
         {
             var pos = e.GetPosition(GridRoot);
-            var bounds = new Rect(0, 0, GridRoot.ActualWidth, GridRoot.ActualHeight);
-            if (!bounds.Contains(pos))
+            // Strict interior check so crossing the shared pixel edge between stacked devices always clears.
+            var isStrictlyInside =
+                pos.X > 1 && pos.Y > 1 &&
+                pos.X < GridRoot.ActualWidth - 1 &&
+                pos.Y < GridRoot.ActualHeight - 1;
+
+            if (!isStrictlyInside)
             {
-                IsDragOver = false;
+                ClearDropHighlight(this);
             }
         }
 
         private void OnDrop(object sender, DragEventArgs e)
         {
-            IsDragOver = false;
+            ClearAllDragHighlights();
 
             var app = GetDraggedApp(e);
             if (CanDropApp(app))

@@ -123,6 +123,8 @@ namespace EarTrumpet.UI.Views
             }
             finally
             {
+                DeviceView.ClearAllDragHighlights();
+
                 if (window != null)
                 {
                     window.RemoveHandler(DragDrop.PreviewDragOverEvent, dragOverHandler);
